@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新聞報道（一）．閱讀密室逃脫</title>
+<meta name="description" content="〈新聞報道（一）〉閱讀理解密室逃脫遊戲，支援粵語朗讀、大字體與專心模式，適合所有學生。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+
+<style>
+/* ══════════════════════════════════════════
+   〈新聞報道（一）〉閱讀密室逃脫
+   單元四 時事觸覺 —— 事實與意見
+   無障礙調整版（讀寫障礙 / 專注不足友善）
+   ══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    /* 極地主題色 */
+    --sky-top:   #0a3350;   /* 極夜深海 */
+    --sky-mid:   #1d6b90;   /* 北冰洋 */
+    --sky-bot:   #9ed3e4;   /* 冰面反光 */
+    --mist:      #e8f5fa;
+
+    /* 警號感：暖化橙紅 + 螢光筆黃 */
+    --warn:      #d1521f;
+    --warn-d:    #a13a11;
+    --mark:      #efb735;
+    --mark-lite: #ffe7ab;
+
+    /* 紙卡：報紙米白，降低眩光 */
+    --paper:     #fbf8f1;
+    --paper-2:   #f1ebde;
+    --ink:       #14283a;   /* 主要文字，對比 > 12:1 */
+    --ink-mid:   #405464;
+    --line:      #cfc9b8;
+
+    --ok:        #14713f;
+    --ok-bg:     #e2f3e8;
+    --ng:        #b3341f;
+    --ng-bg:     #fbe9e4;
+
+    --radius:    18px;
+}
+
+html { scroll-behavior: smooth; font-size: 100%; }
+body {
+    min-height: 100vh;
+    font-family: 'Noto Sans TC', system-ui, sans-serif;
+    font-weight: 500;
+    overflow-x: hidden;
+    line-height: 2;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+    background: var(--sky-top);
+}
+
+/* ── 極地背景 ───────────────────────── */
+.sea-bg {
+    position: fixed; inset: 0; z-index: 0; overflow: hidden;
+    background: linear-gradient(180deg,
+        var(--sky-top) 0%, var(--sky-mid) 46%, var(--sky-bot) 88%, var(--mist) 100%);
+}
+/* 極光 */
+.beam {
+    position: absolute; top: -18%; left: 10%;
+    width: 44vw; height: 150vh;
+    background: linear-gradient(180deg, rgba(158,211,228,0.22), transparent 68%);
+    transform: rotate(10deg);
+    filter: blur(34px);
+}
+.beam.b2 { left: 58%; width: 30vw; opacity: 0.5; transform: rotate(-9deg); }
+
+/* 浮冰稜線 */
+.ridge { position: absolute; bottom: 0; left: 0; width: 100%; height: 110px; opacity: 0.6; }
+
+/* 飄雪：只在「動畫模式」下飄動 */
+.snow {
+    position: absolute; top: -30px;
+    width: 10px; height: 10px;
+    background: rgba(255,255,255,0.75);
+    border-radius: 50%;
+    opacity: 0;
+}
+body.motion-on .snow { animation: fall linear infinite; }
+@keyframes fall {
+    0%   { transform: translateY(0)     translateX(0);    opacity: 0; }
+    12%  { opacity: 0.9; }
+    100% { transform: translateY(106vh) translateX(40px); opacity: 0; }
+}
+.s1 { left: 11%; animation-duration: 19s; animation-delay: -3s; }
+.s2 { left: 29%; animation-duration: 26s; animation-delay: -12s; width: 7px; height: 7px; }
+.s3 { left: 51%; animation-duration: 22s; animation-delay: -17s; }
+.s4 { left: 73%; animation-duration: 29s; animation-delay: -6s;  width: 13px; height: 13px; }
+.s5 { left: 90%; animation-duration: 24s; animation-delay: -21s; width: 8px;  height: 8px; }
+
+/* ── 工具列 ─────────────────────────── */
+.toolbar {
+    position: fixed; top: 0.9rem; right: 0.9rem; z-index: 300;
+    display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;
+}
+.tool-btn {
+    min-height: 48px; padding: 0 0.95rem;
+    display: flex; align-items: center; gap: 0.4rem;
+    border-radius: 14px;
+    border: 2px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: inherit; font-size: 0.95rem; font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.16);
+}
+.tool-btn:hover { background: #fff; }
+.tool-btn[aria-pressed="true"] {
+    background: var(--mark); border-color: var(--warn-d); color: #2a1a00;
+}
+
+/* ── 角色 ─────────────────────────── */
+.character-wrap {
+    position: fixed; bottom: 0; right: 1rem; z-index: 90;
+    width: 120px; pointer-events: none; transform-origin: bottom center;
+}
+body.motion-on .character-wrap { animation: sway 6s ease-in-out infinite; }
+@keyframes sway { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.character-wrap img { width: 100%; display: block; }
+
+/* ── 畫面切換 ──────────────────────── */
+.screen {
+    position: relative; z-index: 10;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 5.5rem 1.2rem 3rem;
+}
+.screen.hidden { display: none; }
+
+/* ── 首頁 ─────────────────────────── */
+.home-hero { text-align: center; margin-bottom: 2rem; max-width: 660px; }
+.home-eyebrow {
+    display: inline-block;
+    padding: 0.3rem 1rem; border-radius: 100px;
+    background: var(--warn); color: #fff;
+    font-size: 0.95rem; font-weight: 700; letter-spacing: 0.15em;
+    margin-bottom: 1.1rem;
+}
+.home-main-title {
+    font-size: clamp(2.3rem, 8vw, 4rem);
+    font-weight: 900; color: #fff;
+    letter-spacing: 0.1em; line-height: 1.3;
+    text-shadow: 0 3px 0 var(--warn-d), 0 6px 24px rgba(0,0,0,0.35);
+}
+.home-sub-title {
+    font-size: clamp(1.05rem, 3vw, 1.35rem);
+    color: var(--mark-lite); font-weight: 700;
+    letter-spacing: 0.28em; margin-top: 0.7rem;
+}
+.home-desc {
+    font-size: 1.05rem; color: #fff;
+    margin-top: 1.2rem; line-height: 2.1;
+    background: rgba(10,51,80,0.6);
+    border-radius: var(--radius);
+    padding: 1rem 1.3rem;
+}
+
+.sel-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1.2rem; width: 100%; max-width: 800px; margin-bottom: 1.8rem;
+}
+.sel-panel {
+    background: var(--paper);
+    border: 3px solid var(--line);
+    border-radius: 22px;
+    padding: 1.3rem;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.18);
+}
+.sel-head {
+    font-size: 1.1rem; font-weight: 900; color: var(--ink);
+    letter-spacing: 0.1em; margin-bottom: 1rem;
+    padding-bottom: 0.6rem; border-bottom: 3px dotted var(--line);
+}
+.choice-list { display: flex; flex-direction: column; gap: 0.8rem; }
+.choice-btn {
+    display: flex; align-items: center; gap: 0.85rem;
+    min-height: 64px; padding: 0.8rem 1rem;
+    border: 3px solid var(--line);
+    border-radius: 14px;
+    background: #fff; color: var(--ink);
+    font-family: inherit; font-size: 1rem;
+    cursor: pointer; text-align: left; width: 100%;
+}
+.choice-btn:hover { border-color: var(--sky-mid); background: var(--paper-2); }
+.choice-btn.picked {
+    border-color: var(--warn); background: var(--mark-lite);
+    box-shadow: inset 0 0 0 3px rgba(209,82,31,0.25);
+}
+.choice-btn.picked::after { content: '✔'; margin-left: auto; color: var(--warn); font-weight: 900; font-size: 1.3rem; }
+.choice-icon { font-size: 1.9rem; flex-shrink: 0; }
+.choice-name { font-weight: 700; line-height: 1.4; }
+.choice-hint { font-size: 0.9rem; color: var(--ink-mid); margin-top: 0.15rem; line-height: 1.6; }
+
+.btn-start {
+    min-height: 68px; padding: 0 3.5rem;
+    background: var(--warn); border: 3px solid var(--warn-d);
+    border-radius: 100px;
+    font-family: inherit; font-size: 1.35rem; font-weight: 900;
+    color: #fff; cursor: pointer; letter-spacing: 0.1em;
+    box-shadow: 0 6px 0 var(--warn-d);
+}
+.btn-start:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-start:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 var(--warn-d); }
+.btn-start:disabled { background: #7d8c96; border-color: #5b6870; box-shadow: 0 6px 0 #5b6870; cursor: not-allowed; }
+
+.divider-note {
+    text-align: center; font-size: 0.95rem; color: #fff;
+    margin-top: 1.5rem; background: rgba(10,51,80,0.55);
+    padding: 0.6rem 1.1rem; border-radius: 100px;
+}
+
+/* ── 返回鍵 ───────────────────────── */
+.btn-back {
+    position: fixed; top: 0.9rem; left: 0.9rem; z-index: 300;
+    min-height: 48px; padding: 0 1.1rem;
+    display: flex; align-items: center; gap: 0.35rem;
+    background: var(--paper); border: 2px solid var(--line);
+    border-radius: 14px; color: var(--ink);
+    font-size: 0.95rem; font-family: inherit; font-weight: 700;
+    cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,0.16);
+}
+.btn-back:hover { background: #fff; }
+
+/* ── 遊戲畫面 ─────────────────────── */
+.game-inner {
+    width: 100%; max-width: 780px;
+    display: flex; flex-direction: column; align-items: center; gap: 1rem;
+}
+.pg-wrap { width: 100%; }
+.pg-meta { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
+.pg-level { font-size: 1.25rem; color: #fff; font-weight: 900; letter-spacing: 0.08em; }
+.pg-count { font-size: 1rem; color: var(--mark-lite); font-weight: 700; }
+.pg-track { height: 14px; background: rgba(10,51,80,0.6); border-radius: 10px; overflow: hidden; border: 2px solid rgba(255,255,255,0.35); }
+.pg-fill { height: 100%; background: var(--mark); border-radius: 8px; transition: width 0.4s ease; }
+
+/* 碎片 */
+.frag-row { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; width: 100%; }
+.frag-slot {
+    width: 54px; height: 54px;
+    border: 4px solid rgba(255,255,255,0.4);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'ZCOOL XiaoWei', serif; font-size: 1.6rem;
+    color: rgba(255,255,255,0.55);
+    background: rgba(10,51,80,0.4);
+}
+.frag-slot.lit {
+    border-color: var(--mark); color: #4a3200;
+    background: var(--mark-lite);
+    box-shadow: 0 0 0 4px rgba(239,183,53,0.3);
+}
+
+/* 場景 */
+.scene-wrap {
+    width: 100%; display: flex; align-items: center; gap: 0.85rem;
+    padding: 0.85rem 1.2rem;
+    background: rgba(10,51,80,0.62);
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: var(--radius);
+}
+.scene-icon { font-size: 1.8rem; flex-shrink: 0; }
+.scene-body { font-size: 1rem; color: #fff; line-height: 1.8; }
+
+/* 題目卡 */
+.q-card {
+    width: 100%;
+    background: var(--paper);
+    border: 3px solid var(--line);
+    border-radius: 22px;
+    padding: 1.6rem 1.5rem;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.2);
+}
+.q-head { display: flex; align-items: flex-start; gap: 0.8rem; margin-bottom: 1rem; }
+.q-text {
+    flex: 1;
+    font-size: clamp(1.15rem, 3.2vw, 1.4rem);
+    font-weight: 700; line-height: 2.1; color: var(--ink);
+    letter-spacing: 0.06em;
+}
+.btn-speak {
+    flex-shrink: 0;
+    min-width: 56px; min-height: 56px;
+    border-radius: 14px;
+    border: 3px solid var(--sky-mid);
+    background: #fff; color: var(--sky-mid);
+    font-size: 1.5rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+}
+.btn-speak:hover { background: var(--mist); }
+.btn-speak.speaking { background: var(--sky-mid); color: #fff; }
+
+/* 課文小提示 */
+.q-quote {
+    background: var(--paper-2);
+    border-left: 8px solid var(--sky-bot);
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 1.2rem;
+    font-size: 1.02rem; line-height: 2; color: var(--ink-mid);
+}
+.q-quote b { color: var(--ink); font-weight: 700; background: var(--mark-lite); padding: 0 0.15em; border-radius: 3px; }
+
+.ans-grid { display: flex; flex-direction: column; gap: 0.8rem; }
+.ans-btn {
+    display: flex; align-items: center; gap: 0.85rem;
+    min-height: 66px; padding: 0.8rem 1rem;
+    border: 3px solid var(--line);
+    background: #fff; border-radius: 14px;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: clamp(1.02rem, 2.8vw, 1.15rem);
+    font-weight: 500; letter-spacing: 0.05em;
+    cursor: pointer; text-align: left; line-height: 1.8; width: 100%;
+}
+.ans-btn:hover:not(:disabled) { border-color: var(--sky-mid); background: var(--mist); }
+.ans-badge {
+    min-width: 38px; height: 38px;
+    border-radius: 10px;
+    background: var(--sky-mid); color: #fff;
+    font-size: 1.05rem; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.ans-btn.correct { border-color: var(--ok); background: var(--ok-bg); }
+.ans-btn.correct .ans-badge { background: var(--ok); }
+.ans-btn.correct::after { content: '⭕'; margin-left: auto; font-size: 1.4rem; }
+.ans-btn.wrong { border-color: var(--ng); background: var(--ng-bg); color: #7c3a2c; }
+.ans-btn.wrong .ans-badge { background: var(--ng); }
+.ans-btn.wrong::after { content: '✕'; margin-left: auto; font-size: 1.4rem; color: var(--ng); font-weight: 900; }
+.ans-btn:disabled { cursor: not-allowed; opacity: 0.9; }
+
+/* 回饋 */
+.fb-box { width: 100%; padding: 1.1rem 1.3rem; border-radius: var(--radius); display: none; border: 3px solid; }
+.fb-box.show { display: block; }
+.fb-box.fb-ok { background: var(--ok-bg); border-color: var(--ok); }
+.fb-box.fb-ng { background: var(--ng-bg); border-color: var(--ng); }
+.fb-box.fb-tip{ background: #fff6dd; border-color: var(--mark); }
+.fb-head { font-size: 1.15rem; font-weight: 900; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.fb-box.fb-ok .fb-head { color: var(--ok); }
+.fb-box.fb-ng .fb-head { color: var(--ng); }
+.fb-box.fb-tip .fb-head { color: #8a5f00; }
+.fb-explain { font-size: 1.05rem; color: var(--ink); line-height: 2.05; }
+.btn-speak-sm {
+    min-height: 40px; padding: 0 0.8rem;
+    border-radius: 10px; border: 2px solid currentColor;
+    background: rgba(255,255,255,0.7);
+    font-family: inherit; font-size: 0.9rem; font-weight: 700;
+    cursor: pointer; color: inherit;
+}
+.fb-frag { margin-top: 0.8rem; display: none; align-items: center; gap: 0.6rem; font-size: 1.05rem; font-weight: 700; color: #8a5f00; }
+.fb-frag.show { display: flex; }
+.fb-frag-char {
+    font-family: 'ZCOOL XiaoWei', serif; font-size: 2rem; color: #4a3200;
+    background: var(--mark-lite); border: 3px solid var(--mark);
+    border-radius: 12px; width: 52px; height: 52px;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.action-row { display: flex; gap: 0.9rem; justify-content: center; flex-wrap: wrap; width: 100%; }
+.btn-next {
+    min-height: 62px; padding: 0 2.8rem;
+    background: var(--warn); border: 3px solid var(--warn-d);
+    border-radius: 100px;
+    font-family: inherit; font-size: 1.15rem; font-weight: 900;
+    color: #fff; cursor: pointer; display: none;
+    box-shadow: 0 5px 0 var(--warn-d);
+}
+.btn-next:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--warn-d); }
+
+/* ── 姓名輸入 ─────────────────────── */
+.name-wrap { text-align: center; max-width: 520px; width: 100%; }
+.name-icon { font-size: 3.6rem; margin-bottom: 0.8rem; }
+.name-title { font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 900; color: #fff; margin-bottom: 0.5rem; text-shadow: 0 3px 0 var(--warn-d); }
+.name-sub { font-size: 1.05rem; color: var(--mark-lite); margin-bottom: 1.6rem; font-weight: 700; }
+.name-card { background: var(--paper); border: 3px solid var(--line); border-radius: 22px; padding: 1.8rem 1.5rem; box-shadow: 0 6px 0 rgba(0,0,0,0.2); }
+.name-label { font-size: 1.05rem; color: var(--ink); font-weight: 700; margin-bottom: 0.7rem; display: block; text-align: left; }
+.name-input {
+    width: 100%; min-height: 64px; padding: 0.7rem 1rem;
+    border: 3px solid var(--line); border-radius: 12px;
+    font-family: inherit; font-size: 1.5rem; font-weight: 700;
+    color: var(--ink); background: #fff;
+    outline: none; text-align: center; letter-spacing: 0.15em;
+}
+.name-input:focus { border-color: var(--sky-mid); box-shadow: 0 0 0 4px rgba(29,107,144,0.2); }
+.btn-confirm {
+    min-height: 66px; padding: 0 3rem; margin-top: 1.2rem;
+    background: var(--mark); border: 3px solid #b0871a;
+    border-radius: 100px;
+    font-family: inherit; font-size: 1.2rem; font-weight: 900;
+    color: #3a2800; cursor: pointer;
+    box-shadow: 0 5px 0 #b0871a;
+}
+.btn-confirm:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #b0871a; }
+.btn-confirm:disabled { background: #b9c2c7; border-color: #8b9499; box-shadow: 0 5px 0 #8b9499; color: #5a6266; cursor: not-allowed; }
+
+/* ── 證書 ─────────────────────────── */
+.victory-wrap { text-align: center; max-width: 700px; width: 100%; }
+.victory-icon { font-size: 3.8rem; margin-bottom: 0.6rem; display: inline-block; }
+.victory-title { font-size: clamp(1.8rem, 5.5vw, 2.8rem); font-weight: 900; color: #fff; margin-bottom: 0.4rem; text-shadow: 0 3px 0 var(--warn-d); }
+.victory-sub { font-size: 1.05rem; color: var(--mark-lite); margin-bottom: 1.6rem; font-weight: 700; }
+
+.cert-box {
+    position: relative;
+    background: linear-gradient(160deg, #fffdf7 0%, #f6f0e0 100%);
+    border: 5px solid var(--mark);
+    border-radius: 22px;
+    padding: 2.2rem 1.6rem;
+    margin-bottom: 1.6rem;
+    overflow: hidden;
+    box-shadow: 0 8px 0 rgba(0,0,0,0.22);
+}
+.cert-box::before {
+    content: ''; position: absolute; inset: 10px;
+    border: 2px dashed rgba(209,82,31,0.35); border-radius: 14px; pointer-events: none;
+}
+.cert-header { font-size: 0.95rem; color: var(--warn-d); letter-spacing: 0.3em; margin-bottom: 1.1rem; font-weight: 700; }
+.cert-title-zh { font-size: 1.3rem; color: var(--ink-mid); font-weight: 700; }
+.cert-student-name {
+    font-family: 'ZCOOL XiaoWei', serif;
+    font-size: clamp(2.2rem, 8vw, 3.4rem);
+    color: var(--warn); margin: 0.4rem 0; letter-spacing: 0.12em;
+}
+.cert-text { font-size: 1.05rem; color: var(--ink); line-height: 2.05; margin: 0.5rem 0; }
+.cert-divider { width: 150px; height: 3px; background: var(--mark); margin: 1.1rem auto; border-radius: 3px; }
+.cert-chars { display: flex; justify-content: center; gap: 0.45rem; flex-wrap: wrap; margin: 0.9rem 0; }
+.cert-char {
+    width: 54px; height: 54px;
+    border: 3px solid var(--mark); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'ZCOOL XiaoWei', serif; font-size: 1.85rem;
+    color: #4a3200; background: var(--mark-lite);
+}
+.cert-phrase { font-family: 'ZCOOL XiaoWei', serif; font-size: clamp(1.4rem, 4.5vw, 2rem); color: var(--warn-d); letter-spacing: 0.15em; margin: 0.4rem 0; }
+.cert-score { font-size: 1.05rem; color: var(--ink); font-weight: 700; }
+.cert-date { font-size: 0.95rem; color: var(--ink-mid); margin-top: 0.3rem; }
+.cert-seal {
+    position: absolute; bottom: 1.2rem; right: 1.2rem;
+    width: 74px; height: 74px;
+    border: 4px solid var(--warn); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'ZCOOL XiaoWei', serif; font-size: 0.95rem;
+    color: var(--warn); text-align: center; line-height: 1.4;
+    background: rgba(209,82,31,0.08);
+    transform: rotate(-9deg);
+}
+
+.quote-block {
+    font-size: 1.05rem; color: #fff; line-height: 2.1; margin-bottom: 1.6rem;
+    background: rgba(10,51,80,0.6); border-radius: var(--radius); padding: 1.1rem 1.3rem;
+}
+.quote-attr { font-size: 0.95rem; color: var(--mark-lite); }
+.final-btns { display: flex; gap: 0.9rem; justify-content: center; flex-wrap: wrap; }
+.btn-home, .btn-replay {
+    min-height: 60px; padding: 0 2.2rem;
+    border-radius: 100px; font-family: inherit;
+    font-size: 1.08rem; font-weight: 900; cursor: pointer;
+}
+.btn-home { background: var(--paper); border: 3px solid var(--line); color: var(--ink); box-shadow: 0 5px 0 rgba(0,0,0,0.22); }
+.btn-replay { background: transparent; border: 3px solid #fff; color: #fff; }
+.btn-replay:hover { background: rgba(255,255,255,0.15); }
+
+/* 彩帶：只在動畫模式下出現 */
+.confetti-p { position: fixed; pointer-events: none; z-index: 999; animation: cFall var(--dur,3s) ease-in forwards; }
+@keyframes cFall {
+    0%   { transform: translateY(-15px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(108vh) rotate(520deg); opacity: 0; }
+}
+
+/* ── 鍵盤焦點：清楚可見 ────────────── */
+:is(button, input):focus-visible {
+    outline: 4px solid var(--mark);
+    outline-offset: 3px;
+}
+
+/* ── 大字模式 ──────────────────────── */
+body.big-text { letter-spacing: 0.08em; }
+body.big-text .q-text   { font-size: clamp(1.45rem, 4.2vw, 1.8rem); line-height: 2.2; }
+body.big-text .ans-btn  { font-size: clamp(1.25rem, 3.6vw, 1.45rem); min-height: 78px; }
+body.big-text .q-quote  { font-size: 1.2rem; }
+body.big-text .fb-explain { font-size: 1.22rem; }
+body.big-text .scene-body { font-size: 1.15rem; }
+body.big-text .home-desc  { font-size: 1.2rem; }
+body.big-text .choice-name{ font-size: 1.18rem; }
+body.big-text .choice-hint{ font-size: 1.02rem; }
+body.big-text .cert-text  { font-size: 1.2rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 620px) {
+    .sel-grid { grid-template-columns: 1fr; }
+    .screen { padding: 6.5rem 0.9rem 2.5rem; }
+    .q-card { padding: 1.2rem 1rem; }
+    .frag-slot { width: 44px; height: 44px; font-size: 1.3rem; }
+    .cert-char { width: 44px; height: 44px; font-size: 1.5rem; }
+    .character-wrap { width: 84px; opacity: 0.9; }
+    .tool-btn { font-size: 0.85rem; padding: 0 0.7rem; }
+    .cert-seal { width: 62px; height: 62px; font-size: 0.8rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="sea-bg" aria-hidden="true">
+    <div class="beam"></div>
+    <div class="beam b2"></div>
+    <div class="snow s1"></div>
+    <div class="snow s2"></div>
+    <div class="snow s3"></div>
+    <div class="snow s4"></div>
+    <div class="snow s5"></div>
+    <svg class="ridge" viewBox="0 0 1440 110" preserveAspectRatio="none">
+        <path fill="#e8f5fa" d="M0,78 L120,44 L250,80 L390,38 L540,76 L700,42 L860,80 L1020,46 L1180,78 L1320,50 L1440,72 L1440,110 L0,110 Z"/>
+    </svg>
+</div>
+
+<div class="toolbar">
+    <button class="tool-btn" id="btnMotion" onclick="toggleMotion()" aria-pressed="false">❄️ <span id="motionLabel">動畫關</span></button>
+    <button class="tool-btn" id="btnText"   onclick="toggleBigText()" aria-pressed="false">🔠 <span id="textLabel">字級標準</span></button>
+    <button class="tool-btn" id="btnSound"  onclick="toggleSound()" aria-pressed="false">🔇 <span id="soundLabel">音樂關</span></button>
+</div>
+
+<div class="character-wrap" id="characterWrap">
+    <img src="assets/img/character.png" alt="陪你闖關的小夥伴" onerror="this.parentElement.style.display='none'">
+</div>
+
+<audio id="bgm" src="assets/audio/Music_Trap_Drama.mp3" loop preload="none"></audio>
+<audio id="sfxWin" src="assets/audio/Awards.m4a" preload="none"></audio>
+
+<!-- ═══════════ 首頁 ═══════════ -->
+<div class="screen" id="homeScreen">
+    <div class="home-hero">
+        <p class="home-eyebrow">📰 閱讀密室逃脫</p>
+        <h1 class="home-main-title">新聞報道（一）</h1>
+        <p class="home-sub-title">事實與意見．極地追蹤</p>
+        <p class="home-desc">
+            北冰洋海灘上發現一頭餓死的北極熊，全球暖化響起警號。<br>
+            你是《明天日報》的實習記者，<br>
+            要讀懂這篇報道，還要分得出<b>哪句是事實、哪句是意見</b>。<br>
+            答對一題拿一塊碎片，集滿就能發稿！
+        </p>
+    </div>
+
+    <div class="sel-grid">
+        <div class="sel-panel">
+            <div class="sel-head">🎯 一、選難度</div>
+            <div class="choice-list">
+                <button class="choice-btn" id="cBeginner" onclick="pick('diff','beginner',this)">
+                    <span class="choice-icon">🔍</span>
+                    <div class="choice-info">
+                        <div class="choice-name">實習記者</div>
+                        <div class="choice-hint">報道裡發生了什麼事．找資料</div>
+                    </div>
+                </button>
+                <button class="choice-btn" id="cExpert" onclick="pick('diff','expert',this)">
+                    <span class="choice-icon">🧠</span>
+                    <div class="choice-info">
+                        <div class="choice-name">王牌記者</div>
+                        <div class="choice-hint">分辨事實與意見．新聞寫法</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <div class="sel-panel">
+            <div class="sel-head">🗝️ 二、選關卡數</div>
+            <div class="choice-list">
+                <button class="choice-btn" id="c5" onclick="pick('levels',5,this)">
+                    <span class="choice-icon">📄</span>
+                    <div class="choice-info">
+                        <div class="choice-name">五關．跑一條新聞</div>
+                        <div class="choice-hint">約 3 分鐘，輕鬆體驗</div>
+                    </div>
+                </button>
+                <button class="choice-btn" id="c10" onclick="pick('levels',10,this)">
+                    <span class="choice-icon">🏆</span>
+                    <div class="choice-info">
+                        <div class="choice-name">十關．獨家頭條</div>
+                        <div class="choice-hint">約 5 分鐘，完整挑戰</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn-start" id="btnStart" onclick="startGame()" disabled>✨ 開始追蹤</button>
+    <p class="divider-note">💡 答錯不扣分，會給你提示，可以再選一次</p>
+</div>
+
+<!-- ═══════════ 遊戲畫面 ═══════════ -->
+<div class="screen hidden" id="gameScreen">
+    <button class="btn-back" onclick="goHome()">← 回首頁</button>
+    <div class="game-inner">
+        <div class="pg-wrap">
+            <div class="pg-meta">
+                <span class="pg-level" id="pgLevel">第 1 關</span>
+                <span class="pg-count" id="pgCount">還有 5 關</span>
+            </div>
+            <div class="pg-track"><div class="pg-fill" id="pgFill" style="width:0%"></div></div>
+        </div>
+        <div class="frag-row" id="fragRow"></div>
+        <div class="scene-wrap">
+            <span class="scene-icon" id="sceneIcon">📰</span>
+            <div class="scene-body" id="sceneBody"></div>
+        </div>
+        <div class="q-card" id="qCard">
+            <div class="q-head">
+                <div class="q-text" id="qText"></div>
+                <button class="btn-speak" id="btnSpeak" onclick="speakQuestion()" title="用廣東話朗讀題目與選項" aria-label="用廣東話朗讀題目與選項">🔈</button>
+            </div>
+            <div class="q-quote" id="qQuote"></div>
+            <div class="ans-grid" id="ansGrid"></div>
+        </div>
+        <div class="fb-box" id="fbBox">
+            <div class="fb-head" id="fbHead">
+                <span id="fbHeadText"></span>
+                <button class="btn-speak-sm" onclick="speakFeedback()">🔈 讀畀我聽</button>
+            </div>
+            <div class="fb-explain" id="fbExplain"></div>
+            <div class="fb-frag" id="fbFrag">
+                <span>拿到碎片：</span>
+                <span class="fb-frag-char" id="fbFragChar"></span>
+            </div>
+        </div>
+        <div class="action-row">
+            <button class="btn-next" id="btnNext" onclick="nextLevel()">下一關 →</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ 姓名輸入 ═══════════ -->
+<div class="screen hidden" id="nameScreen">
+    <div class="name-wrap">
+        <div class="name-icon">🏆</div>
+        <h2 class="name-title">全部關卡完成！</h2>
+        <p class="name-sub">寫下你的名字，領取記者證書</p>
+        <div class="name-card">
+            <label class="name-label" for="nameInput">✏️ 我的名字</label>
+            <input class="name-input" id="nameInput" type="text" placeholder="請輸入姓名" maxlength="10"
+                oninput="document.getElementById('btnConfirm').disabled = this.value.trim().length === 0">
+            <br>
+            <button class="btn-confirm" id="btnConfirm" onclick="showVictory()" disabled>🎓 領取證書 →</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ 證書 ═══════════ -->
+<div class="screen hidden" id="victoryScreen">
+    <div class="victory-wrap">
+        <div class="victory-icon">🎊</div>
+        <h2 class="victory-title">成功發稿！</h2>
+        <p class="victory-sub">碎片全部到手，密語解開了</p>
+
+        <div class="cert-box">
+            <div class="cert-seal">老師<br>認證</div>
+            <div class="cert-header">✦ 閱讀密室逃脫．完成證書 ✦</div>
+            <div class="cert-title-zh">茲證明</div>
+            <div class="cert-student-name" id="certName">同學</div>
+            <div class="cert-text">已完成〈新聞報道（一）〉閱讀密室逃脫</div>
+            <div class="cert-text">難度：<strong id="certDiff"></strong>　關卡：<strong id="certLevels"></strong></div>
+            <div class="cert-divider"></div>
+            <div class="cert-text" style="font-size:0.95rem;">解開的密語</div>
+            <div class="cert-chars" id="certChars"></div>
+            <div class="cert-phrase" id="certPhrase"></div>
+            <div class="cert-divider"></div>
+            <div class="cert-score" id="certScore"></div>
+            <div class="cert-date" id="certDate"></div>
+        </div>
+
+        <p class="quote-block">
+            看新聞的時候，先問一句：<br>
+            這句話，是<b>查得到</b>的事實，還是<b>某個人認為</b>的意見？<br>
+            <span class="quote-attr">—— 〈新聞報道（一）〉閱讀挑戰</span>
+        </p>
+        <div class="final-btns">
+            <button class="btn-home" onclick="goHome()">🏠 回首頁</button>
+            <button class="btn-replay" onclick="replayGame()">🔄 再玩一次</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ═══════════ 場景敘述（刻意寫短，降低閱讀負擔） ═══════════ */
+const SCENARIOS = [
+    { icon:'📰', text:'總編輯把報紙拍在桌上：「先讀清楚這條新聞。」' },
+    { icon:'🧭', text:'考察團的船駛進北冰洋，海面比往年空曠。' },
+    { icon:'🐻‍❄️', text:'海灘上躺着一頭北極熊，瘦得只剩皮包骨頭。' },
+    { icon:'🧊', text:'腳下的浮冰一年比一年薄，裂縫愈來愈闊。' },
+    { icon:'📊', text:'研究中心傳來報告，數字寫得密密麻麻。' },
+    { icon:'🖊️', text:'桌上兩張字條：一張寫事實，一張寫意見。' },
+    { icon:'🔎', text:'放大鏡下，標題裡藏着記者的看法。' },
+    { icon:'🎙️', text:'三位專家輪流發言，說法各有不同。' },
+    { icon:'🌡️', text:'溫度計的紅線，一格一格往上爬。' },
+    { icon:'🗞️', text:'最後一關！稿子只差一句就能送印。' }
+];
+
+/* ═══════════ 碎片與密語 ═══════════ */
+const FRAGMENTS = {
+    5:  ['保','護','北','極','熊'],
+    10: ['減','碳','愛','地','球','保','護','北','極','熊']
+};
+const PHRASES = {
+    5:  '保護北極熊',
+    10: '減碳愛地球．保護北極熊'
+};
+const DIFF_LABEL  = { beginner:'🔍 實習記者', expert:'🧠 王牌記者' };
+const LEVEL_LABEL = { 5:'📄 五關', 10:'🏆 十關' };
+
+/* ═══════════ 題庫 ═══════════
+   正確答案固定放在 opts[0]，程式會自動打亂
+   quote：課文小提示（不用回頭翻課本，減輕記憶負擔）
+   hint ：答錯第一次時給的提示，不直接公布答案
+   ═══════════════════════════ */
+const QDB = {
+    beginner: [
+        { q:'這篇新聞是哪一份報紙、哪一天刊登的？',
+          quote:'報頭寫着：<b>明天日報　2017 年 4 月 7 日</b>。',
+          opts:['明天日報，2017 年 4 月 7 日','明天日報，2017 年 7 月 4 日','今天日報，2017 年 4 月 7 日','今天日報，2017 年 7 月 4 日'],
+          ans:0, hint:'報紙名字和日期都寫在新聞最上面那一行。',
+          exp:'是《明天日報》2017 年 4 月 7 日的報道。報名和日期是新聞的基本資料。' },
+
+        { q:'是哪一個組織的考察團發現了那頭北極熊？',
+          quote:'報道說：<b>國際自然環保協會</b>的考察團日前在北冰洋某海灘上發現。',
+          opts:['國際自然環保協會','北極環境研究中心','愛護動物小組','世界氣象觀測站'],
+          ans:0, hint:'另一個名字相近的機構，是後面提供報告的那一個。',
+          exp:'是國際自然環保協會的考察團發現的。北極環境研究中心是後面提供報告的另一個機構，兩者不要混淆。' },
+
+        { q:'考察團是在什麼地方發現那頭北極熊的？',
+          quote:'報道說：在<b>北冰洋某海灘</b>上發現一頭餓死的北極熊。',
+          opts:['北冰洋的一個海灘','南極洲的一片冰原','太平洋的一個小島','格陵蘭的一座高山'],
+          ans:0, hint:'北極熊住在北邊，不是南邊。',
+          exp:'是在北冰洋某個海灘上發現的。北極熊只生活在北極，南極沒有北極熊。' },
+
+        { q:'那頭北極熊的死因是什麼？',
+          quote:'標題寫着：再有北極熊<b>餓死</b>，全球暖化響警號。',
+          opts:['找不到食物，餓死','被獵人開槍打死','跌落冰縫中凍死','染上疾病而病死'],
+          ans:0, hint:'標題第一句就已經寫出來了。',
+          exp:'是餓死的。報道說牠身體沒有脂肪、瘦得皮包骨頭，是嚴重缺少食物所致。' },
+
+        { q:'考察團發現時，那頭北極熊已經死了多久？',
+          quote:'報道說：在海灘上發現一頭<b>死亡數天</b>的北極熊。',
+          opts:['數天','數小時','數個月','數年'],
+          ans:0, hint:'「數天」的「數」是指「幾」，即幾天。',
+          exp:'牠已經死了數天。新聞會交代這類細節，讓讀者知道現場的具體情況。' },
+
+        { q:'報道怎樣形容那頭北極熊的身體狀況？',
+          quote:'報道說：身體沒有任何脂肪，<b>瘦得皮包骨頭</b>。',
+          opts:['沒有脂肪，瘦得皮包骨頭','身體肥胖，脂肪非常厚','身上有很多打鬥的傷口','毛皮脫落，皮膚有紅斑'],
+          ans:0, hint:'這個形容跟「餓死」是互相配合的。',
+          exp:'牠沒有任何脂肪、瘦得皮包骨頭。這個描述支持了「餓死」的結論。' },
+
+        { q:'報道中提到的資深科學家叫什麼名字？',
+          quote:'報道說：該團體成員、資深科學家<b>楊柳明</b>估計……',
+          opts:['楊柳明','許兆明','錢海虹','馮天華'],
+          ans:0, hint:'其他三個名字都在報道最後一段出現。',
+          exp:'是楊柳明。許兆明、錢海虹、馮天華三位出現在最後一段，提出挽救北極熊的建議。' },
+
+        { q:'現時有紀錄的北極熊族羣，一共有多少個？',
+          quote:'協會指出：現時有<b>十二個</b>有紀錄的北極熊族羣。',
+          opts:['十二個','八個','二十五個','四十個'],
+          ans:0, hint:'另一個數字「八」，是指數量正在下降的族羣。',
+          exp:'一共有十二個族羣，其中八個族羣的數量正明顯下降。兩個數字要分清楚。' },
+
+        { q:'依照報道，北極熊的總數大約是多少頭？',
+          quote:'協會指出：約<b>二萬五千頭</b>北極熊。',
+          opts:['約二萬五千頭','約二千五百頭','約十二萬頭','約四十萬頭'],
+          ans:0, hint:'小心數字的位數，是「萬」不是「千」。',
+          exp:'大約二萬五千頭。讀新聞的數字時要看清楚單位，「二萬五千」和「二千五百」差了十倍。' },
+
+        { q:'十二個族羣之中，有多少個族羣的數量正在明顯下降？',
+          quote:'協會指出：其中<b>八個</b>族羣的數量正明顯下降。',
+          opts:['八個','三個','十二個','二十個'],
+          ans:0, hint:'這個數字一定小於族羣的總數十二。',
+          exp:'有八個族羣的數量正明顯下降，即十二個之中超過一半，情況相當嚴重。' },
+
+        { q:'依照研究中心的報告，去年北極的海冰面積怎麼樣？',
+          quote:'報告顯示：去年，北極地區的海冰面積<b>降至史上最低點</b>。',
+          opts:['降至史上最低點','升至史上最高點','跟往年大致相同','數據暫時未能量度'],
+          ans:0, hint:'留意「降」字，是變多還是變少？',
+          exp:'去年海冰面積降至史上最低點，即有紀錄以來最少的一年。' },
+
+        { q:'依照報告的估計，大約多少年後海冰會在北極基本消失？',
+          quote:'報告估計：在<b>四十年後</b>，海冰將會基本上在北極消失。',
+          opts:['四十年後','四年後','一百年後','四百年後'],
+          ans:0, hint:'留意數字後面的單位是「年」。',
+          exp:'報告估計四十年後海冰會基本消失。留意這是「估計」，是對將來的推測。' },
+
+        { q:'北極熊平時靠捕食什麼為生？',
+          quote:'報道說：靠撲食冰雪下的<b>海豹</b>為生。',
+          opts:['冰雪下的海豹','海面上的魚類','岸邊的海鳥','海底的貝殼'],
+          ans:0, hint:'牠要站在冰上才捕得到這種獵物，所以冰融化就麻煩了。',
+          exp:'北極熊靠捕食海豹為生。牠需要站在海冰上捕獵，海冰融化就等於失去了獵場。' },
+
+        { q:'依照報道，是什麼令地球大氣溫度不斷升高？',
+          quote:'報告說：<b>人類的大量排碳</b>，使地球大氣溫度不斷升高。',
+          opts:['人類的大量排碳','北極熊數量減少','海豹遷移到南方','海灘上垃圾增加'],
+          ans:0, hint:'原因來自人類的活動。',
+          exp:'是人類大量排碳令大氣溫度升高，海冰因而融化。這是整條因果鏈的源頭。' },
+
+        { q:'環保專家許兆明提出什麼建議來挽救北極熊？',
+          quote:'環保專家許兆明提議：為挽救北極熊，可考慮進行<b>人工餵飼</b>。',
+          opts:['進行人工餵飼','安置在臨時庇護所','發動市民捐錢資助','把牠們遷去南極'],
+          ans:0, hint:'三位人士各有不同建議，這一位講的是「餵」。',
+          exp:'許兆明提議人工餵飼。錢海虹教授提議臨時庇護所，馮天華則提出發動市民捐錢。' },
+
+        { q:'愛護動物小組主席馮天華表示會做什麼？',
+          quote:'馮天華表示：如有團體需要資助，他一定<b>發動市民踴躍捐錢</b>。',
+          opts:['發動市民踴躍捐錢','親自到北極做考察','向政府提出檢控','設立人工餵飼站'],
+          ans:0, hint:'他的身分是「小組主席」，做的是號召的工作。',
+          exp:'馮天華表示會發動市民捐錢，為保護北極熊出一分力。' }
+    ],
+
+    expert: [
+        { q:'「考察團在海灘上發現一頭餓死的北極熊」屬於事實還是意見？',
+          quote:'分辨方法：能夠<b>查證</b>的是事實；別人<b>心裡認為</b>的是意見。',
+          opts:['事實，有具體事件可查證','意見，記者覺得很可憐','意見，讀者未必同意這事','事實，因為它排在第一段'],
+          ans:0, hint:'問自己：可以向考察團核對這件事嗎？',
+          exp:'有具體的地點、事件，可以向考察團查證，屬於事實。注意：排在第一段並不代表就是事實。' },
+
+        { q:'「有科學家認為，未來幾十年會有更多北極熊死於饑餓」屬於什麼？',
+          quote:'句子裡有兩個關鍵詞：<b>認為</b>、<b>未來</b>。',
+          opts:['意見，是對將來的推測','事實，科學家說的一定對','事實，因為寫在導言裡面','意見，因為句子寫得比較長'],
+          ans:0, hint:'還沒有發生的事，可以現在就查證真假嗎？',
+          exp:'這是對將來的推測，現在無法查證，屬於意見。專家說的話也可以是意見——身分不能決定一句話是事實。' },
+
+        { q:'標題「全球暖化響警號」中的「響警號」，屬於什麼？',
+          quote:'「響警號」是形容情況危急，提醒大家注意。',
+          opts:['記者的評價，是意見','現場真的響起警報聲','氣象台的正式警告','國際協會官方名稱'],
+          ans:0, hint:'北極真的有警報器在響嗎？這是形容還是實況？',
+          exp:'「響警號」是比喻，表達記者認為情況嚴重，屬於意見。標題常帶有記者的判斷，要特別留神。' },
+
+        { q:'科學家楊柳明說北極熊「應是」倒斃於疲累和飢餓，為何用「應是」？',
+          quote:'沒有人親眼看見北極熊死去，只能從屍體的狀況推斷。',
+          opts:['沒有人目擊，只從證據推斷','科學家忘記了正確的死因','因為報紙規定一定要這樣寫','因為他不是這方面的專家'],
+          ans:0, hint:'「應是」和「一定是」，語氣上有什麼分別？',
+          exp:'沒有人目擊死亡過程，只能從屍體推斷，所以用「應是」「估計」。這是把推測和已證實的事實分開的嚴謹寫法。' },
+
+        { q:'報道說「這一事實表明，全球氣候變暖是最大威脅」。這句話其實屬於什麼？',
+          quote:'句子雖然用了「事實」兩個字，但「最大威脅」是誰的判斷？',
+          opts:['意見，「最大」是評價，難以查證','事實，因為句中有「事實」二字','事實，因為它是報告寫的內容','意見，因為這句話放在末段'],
+          ans:0, hint:'威脅有很多種，誰來決定哪一個「最大」？這是可以量度的嗎？',
+          exp:'雖然句子用了「事實」二字，但「最大威脅」是排序和評價，無法客觀查證，屬於意見。要小心：寫着「事實」的句子未必真的是事實。' },
+
+        { q:'「約二萬五千頭北極熊」這個數字，屬於事實還是意見？',
+          quote:'這是國際自然環保協會根據紀錄提出的數字。',
+          opts:['事實，有紀錄可核對','意見，因為只是約數','意見，因為數字太大','事實，因為數字驚人'],
+          ans:0, hint:'「約數」也是量度出來的資料，可不可以向協會核對？',
+          exp:'雖然是約數，但有紀錄可以核對，屬於事實。約數不等於猜測——它仍然建基於實際統計。' },
+
+        { q:'報道最後一段引述三位人士，他們說的話屬於什麼？',
+          quote:'三人分別提議：人工餵飼、臨時庇護所、發動捐錢。',
+          opts:['三種不同的意見建議','三件已經完成的事實','政府正式通過的政策','國際協會的調查結果'],
+          ans:0, hint:'「提議」「認為」「表示」，這些詞是什麼的標記？',
+          exp:'三人提出的是建議，屬於意見。同一個問題有三種不同做法，正好說明意見可以各不相同。' },
+
+        { q:'新聞為什麼要寫明「據北極環境研究中心一份報告顯示」？',
+          quote:'這句話出現在一連串數據的前面。',
+          opts:['交代資料來源，內容更可信','增加報道的字數和篇幅','表示記者不同意這些數據','因為報告的名字十分有名氣'],
+          ans:0, hint:'如果不寫是誰做的研究，讀者會怎樣看待這些數字？',
+          exp:'寫明資料來源，讀者才知道數據由誰提供、可以往哪裡核對，報道也更可信。' },
+
+        { q:'新聞開頭的【本報訊】是什麼意思？',
+          quote:'【本報訊】出現在報道正文的最前面。',
+          opts:['消息由本報記者採訪撰寫','這是一段付費的廣告內容','這是讀者投稿的個人意見','這是轉載自外國的報道'],
+          ans:0, hint:'「本報」指的是哪一份報紙？「訊」就是消息。',
+          exp:'【本報訊】表示這則消息由本報記者採寫，是交代消息來源的做法。' },
+
+        { q:'報道第一段（導言）的作用是什麼？',
+          quote:'第一段簡短交代了：發現餓死北極熊、海冰融化、專家的看法。',
+          opts:['先交代事件重點，一看就懂','詳細記錄考察團的全部行程','列出所有受訪專家個人資料','表達記者本人對環保的感受'],
+          ans:0, hint:'讀完第一段之後，你是不是已經知道整件事大概是什麼？',
+          exp:'導言把事件重點濃縮在開頭，讀者即使只讀第一段也能掌握大概，這是新聞的典型寫法。' },
+
+        { q:'「估計在四十年後，海冰將會基本上在北極消失」屬於什麼？',
+          quote:'留意句子開頭的兩個字：<b>估計</b>。',
+          opts:['意見，對將來的推測','事實，報告已經證實','事實，因為有具體年份','意見，因為時間太遙遠'],
+          ans:0, hint:'有具體數字，就一定是事實嗎？留意「估計」二字。',
+          exp:'有數字不等於是事實。四十年後的情況還未發生，「估計」表示這是推測，屬於意見。' },
+
+        { q:'「瘦得皮包骨頭」這個說法，用了什麼手法？',
+          quote:'意思是瘦到只剩一層皮包着骨頭。',
+          opts:['誇張的形容，令畫面更鮮明','精確量度出來的體重數字','醫學上的正式解剖名詞','北極熊這個品種的學名'],
+          ans:0, hint:'真的只剩皮和骨嗎？作者是不是說得比實際更誇張？',
+          exp:'這是誇張的形容（誇飾），讓讀者一看就想像到北極熊有多瘦，比寫「體重偏低」有力得多。' },
+
+        { q:'標題分成「再有北極熊餓死」和「全球暖化響警號」兩部分，用意是？',
+          quote:'前半講一頭熊的事，後半講整個地球的問題。',
+          opts:['由個別事件帶出整體問題','兩件毫無關係的新聞','後半是下一則新聞標題','重複說出同一個意思'],
+          ans:0, hint:'一頭北極熊和全球暖化，範圍大小有什麼不同？',
+          exp:'前半是具體事件，後半點出背後的大問題。由小見大，讀者更容易明白事件的意義。' },
+
+        { q:'「再有北極熊餓死」的「再」字，透露了什麼？',
+          quote:'報道又說：北極熊死亡事件<b>並非偶然</b>。',
+          opts:['不是第一次，之前已發生過','這是有紀錄以來的第一次','記者不肯定事件是否屬實','北極熊將會再次死而復生'],
+          ans:0, hint:'「再」是指第一次，還是又一次？',
+          exp:'「再」表示之前已經發生過，配合下文「並非偶然」，暗示這是持續的問題，不是單一意外。' },
+
+        { q:'讀這篇報道時，同學可以怎樣檢查哪句是意見？',
+          quote:'留意這些詞：認為、估計、應是、提議、表示、最大。',
+          opts:['找出表示看法推測的詞語','數一數每句話有多少個字','看句子有沒有用標點符號','只看標題，內文可以略過'],
+          ans:0, hint:'哪一種方法，可以真正幫你判斷一句話能否查證？',
+          exp:'「認為」「估計」「提議」這類詞，以及「最大」這種評價字眼，都是意見的訊號。學會捉住這些詞，就能快速分辨。' },
+
+        { q:'讀新聞的時候，我們應該抱持什麼態度？',
+          quote:'報道裡既有可查證的資料，也有專家和記者的看法。',
+          opts:['分清事實與意見，不盲目相信','報紙上的每句話都完全相信','報紙上的每句話都完全不信','專家說的就一定不用懷疑'],
+          ans:0, hint:'全信和全不信，都不是聰明的讀者；那中間的做法是什麼？',
+          exp:'讀新聞要分清哪些是可查證的事實、哪些是別人的看法，再自己判斷。這正是本單元「時事觸覺」的重點。' }
+    ]
+};
+
+/* ═══════════ 音效 ═══════════ */
+let soundOn = false;   /* 預設關閉，避免干擾專注 */
+const bgm    = document.getElementById('bgm');
+const sfxWin = document.getElementById('sfxWin');
+
+function toggleSound() {
+    soundOn = !soundOn;
+    const b = document.getElementById('btnSound');
+    b.setAttribute('aria-pressed', soundOn);
+    b.firstChild.nodeValue = soundOn ? '🔊 ' : '🔇 ';
+    document.getElementById('soundLabel').textContent = soundOn ? '音樂開' : '音樂關';
+    if (soundOn) { bgm.play().catch(()=>{}); } else { bgm.pause(); sfxWin.pause(); }
+}
+function playBGM()  { if (soundOn) bgm.play().catch(()=>{}); }
+function stopBGM()  { bgm.pause(); bgm.currentTime = 0; }
+function playWin()  { if (!soundOn) return; bgm.pause(); sfxWin.currentTime = 0; sfxWin.play().catch(()=>{}); }
+
+/* ═══════════ 動畫模式 ═══════════ */
+let motionOn = false;  /* 預設關閉，畫面安靜好專心 */
+function toggleMotion() {
+    motionOn = !motionOn;
+    document.body.classList.toggle('motion-on', motionOn);
+    const b = document.getElementById('btnMotion');
+    b.setAttribute('aria-pressed', motionOn);
+    document.getElementById('motionLabel').textContent = motionOn ? '動畫開' : '動畫關';
+}
+
+/* ═══════════ 字級 ═══════════ */
+let bigText = false;
+function toggleBigText() {
+    bigText = !bigText;
+    document.body.classList.toggle('big-text', bigText);
+    const b = document.getElementById('btnText');
+    b.setAttribute('aria-pressed', bigText);
+    document.getElementById('textLabel').textContent = bigText ? '字級特大' : '字級標準';
+}
+
+/* ═══════════ 廣東話朗讀（讀寫障礙的主要支援） ═══════════
+   優先挑選粵語 (yue / zh-HK) 語音；找不到才退回其他中文語音
+   ═══════════════════════════════════════════════════ */
+const canSpeak = 'speechSynthesis' in window;
+let cantoVoice = null;
+
+function pickCantoneseVoice() {
+    if (!canSpeak) return;
+    const voices = speechSynthesis.getVoices();
+    if (!voices.length) return;
+    cantoVoice =
+        voices.find(v => /^yue/i.test(v.lang)) ||
+        voices.find(v => /zh[-_]HK/i.test(v.lang)) ||
+        voices.find(v => /cantonese|粵|廣東/i.test(v.name)) ||
+        voices.find(v => /^zh/i.test(v.lang)) ||
+        null;
+}
+if (canSpeak) {
+    pickCantoneseVoice();
+    speechSynthesis.onvoiceschanged = pickCantoneseVoice;
+} else {
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.btn-speak, .btn-speak-sm').forEach(b => b.style.display = 'none');
+    });
+}
+
+function say(text) {
+    if (!canSpeak || !text) return;
+    const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, ''));
+    u.lang = 'zh-HK';                    /* 廣東話 */
+    if (cantoVoice) u.voice = cantoVoice;
+    u.rate = 0.82;                       /* 放慢語速 */
+    u.pitch = 1.0;
+    speechSynthesis.speak(u);
+}
+function stopSpeaking() { if (canSpeak) speechSynthesis.cancel(); }
+
+function speakQuestion() {
+    stopSpeaking();
+    const q = G.questions[G.cur];
+    const btn = document.getElementById('btnSpeak');
+    btn.classList.add('speaking');
+    say(q.q);
+    if (q.quote) say('提示：' + q.quote);
+    const LT = ['A','B','C','D'];
+    G.displayOpts.forEach((o, i) => say('選項 ' + LT[i] + '，' + o));
+    setTimeout(() => btn.classList.remove('speaking'), 800);
+}
+function speakFeedback() {
+    stopSpeaking();
+    say(document.getElementById('fbHeadText').textContent);
+    say(document.getElementById('fbExplain').textContent);
+}
+
+/* ═══════════ 遊戲狀態 ═══════════ */
+let G = { diff:null, levels:null, cur:0, correct:0, questions:[], studentName:'',
+          currentAnsIdx:0, displayOpts:[], wrongCount:0 };
+
+function pick(type, val, el) {
+    if (type === 'diff') {
+        document.querySelectorAll('#cBeginner,#cExpert').forEach(b => b.classList.remove('picked'));
+        G.diff = val;
+    } else {
+        document.querySelectorAll('#c5,#c10').forEach(b => b.classList.remove('picked'));
+        G.levels = val;
+    }
+    el.classList.add('picked');
+    document.getElementById('btnStart').disabled = !(G.diff && G.levels);
+}
+
+function switchTo(id, afterFn) {
+    stopSpeaking();
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+    window.scrollTo(0, 0);
+    if (afterFn) afterFn();
+}
+
+function goHome() {
+    stopBGM(); stopSpeaking();
+    G = { diff:null, levels:null, cur:0, correct:0, questions:[], studentName:'',
+          currentAnsIdx:0, displayOpts:[], wrongCount:0 };
+    document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('picked'));
+    document.getElementById('btnStart').disabled = true;
+    switchTo('homeScreen');
+}
+
+function shuffled(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+function startGame() {
+    G.questions = shuffled(QDB[G.diff]).slice(0, G.levels);
+    G.cur = 0; G.correct = 0;
+    playBGM();
+    switchTo('gameScreen', () => { buildFragRow(); renderLevel(); });
+}
+
+function buildFragRow() {
+    const row = document.getElementById('fragRow');
+    row.innerHTML = '';
+    FRAGMENTS[G.levels].forEach((_, i) => {
+        const d = document.createElement('div');
+        d.className = 'frag-slot'; d.id = `fs${i}`;
+        d.textContent = '？';
+        row.appendChild(d);
+    });
+}
+
+function renderLevel() {
+    stopSpeaking();
+    const q  = G.questions[G.cur];
+    const sc = SCENARIOS[G.cur % SCENARIOS.length];
+    const LT = ['A','B','C','D'];
+    const left = G.levels - G.cur;
+
+    G.wrongCount = 0;
+
+    document.getElementById('pgLevel').textContent  = `第 ${G.cur + 1} 關`;
+    document.getElementById('pgCount').textContent  = left === 1 ? '最後一關！' : `還有 ${left} 關`;
+    document.getElementById('pgFill').style.width   = `${(G.cur / G.levels) * 100}%`;
+    document.getElementById('sceneIcon').textContent = sc.icon;
+    document.getElementById('sceneBody').textContent = sc.text;
+    document.getElementById('qText').textContent = q.q;
+
+    const qq = document.getElementById('qQuote');
+    if (q.quote) { qq.innerHTML = '📰 ' + q.quote; qq.style.display = 'block'; }
+    else { qq.style.display = 'none'; }
+
+    /* 選項隨機排列（正確答案不會固定在第一個） */
+    const perm = shuffled(q.opts.map((_, i) => i));
+    G.displayOpts   = perm.map(i => q.opts[i]);
+    G.currentAnsIdx = perm.indexOf(q.ans);
+
+    const grid = document.getElementById('ansGrid');
+    grid.innerHTML = '';
+    G.displayOpts.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'ans-btn'; btn.id = `ab${i}`;
+        btn.innerHTML = `<span class="ans-badge">${LT[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => handleAnswer(i);
+        grid.appendChild(btn);
+    });
+
+    document.getElementById('fbBox').className = 'fb-box';
+    document.getElementById('fbFrag').className = 'fb-frag';
+    document.getElementById('btnNext').style.display = 'none';
+}
+
+function handleAnswer(idx) {
+    const q = G.questions[G.cur];
+
+    if (idx === G.currentAnsIdx) {
+        document.querySelectorAll('.ans-btn').forEach(b => b.disabled = true);
+        document.getElementById(`ab${idx}`).classList.add('correct');
+        if (G.wrongCount === 0) G.correct++;
+        showFeedback('ok', '答對了！拿到一塊碎片', q.exp);
+        unlockFragment();
+        return;
+    }
+
+    /* 答錯：只關掉這個選項，其他還能再選 */
+    G.wrongCount++;
+    const wrongBtn = document.getElementById(`ab${idx}`);
+    wrongBtn.classList.add('wrong');
+    wrongBtn.disabled = true;
+
+    const remaining = [...document.querySelectorAll('.ans-btn')].filter(b => !b.disabled).length;
+
+    if (remaining > 1) {
+        showFeedback('tip', G.wrongCount === 1 ? '再想一想，這裡有個提示' : '快到了，再選一個看看', q.hint);
+    } else {
+        /* 只剩正確答案，直接公布 */
+        document.getElementById(`ab${G.currentAnsIdx}`).classList.add('correct');
+        document.querySelectorAll('.ans-btn').forEach(b => b.disabled = true);
+        showFeedback('ng', '正確答案是這一個', q.exp);
+        unlockFragment();
+    }
+}
+
+function unlockFragment() {
+    const slot = document.getElementById(`fs${G.cur}`);
+    if (slot) { slot.textContent = FRAGMENTS[G.levels][G.cur]; slot.classList.add('lit'); }
+    document.getElementById('fbFragChar').textContent = FRAGMENTS[G.levels][G.cur];
+    document.getElementById('fbFrag').className = 'fb-frag show';
+    document.getElementById('btnNext').style.display = 'inline-block';
+}
+
+function showFeedback(kind, head, body) {
+    const map  = { ok:'fb-ok', ng:'fb-ng', tip:'fb-tip' };
+    const icon = { ok:'⭕', ng:'💡', tip:'💡' };
+    document.getElementById('fbBox').className = 'fb-box show ' + map[kind];
+    document.getElementById('fbHeadText').textContent = icon[kind] + ' ' + head;
+    document.getElementById('fbExplain').textContent  = body;
+}
+
+function nextLevel() {
+    stopSpeaking();
+    G.cur++;
+    if (G.cur >= G.levels) { stopBGM(); showNameScreen(); }
+    else { renderLevel(); window.scrollTo(0, 0); }
+}
+
+function showNameScreen() {
+    switchTo('nameScreen', () => {
+        document.getElementById('nameInput').value = '';
+        document.getElementById('btnConfirm').disabled = true;
+    });
+}
+
+function showVictory() {
+    G.studentName = document.getElementById('nameInput').value.trim() || '同學';
+    switchTo('victoryScreen', () => {
+        document.getElementById('certName').textContent   = G.studentName;
+        document.getElementById('certDiff').textContent   = DIFF_LABEL[G.diff];
+        document.getElementById('certLevels').textContent = LEVEL_LABEL[G.levels];
+
+        const chars = document.getElementById('certChars');
+        chars.innerHTML = '';
+        FRAGMENTS[G.levels].forEach(ch => {
+            const d = document.createElement('div');
+            d.className = 'cert-char'; d.textContent = ch;
+            chars.appendChild(d);
+        });
+
+        document.getElementById('certPhrase').textContent = PHRASES[G.levels];
+        document.getElementById('certScore').textContent =
+            `完成 ${G.levels} 關 · 一次答對 ${G.correct} 題`;
+
+        const now = new Date();
+        document.getElementById('certDate').textContent =
+            `完成日期：${now.getFullYear()} 年 ${now.getMonth()+1} 月 ${now.getDate()} 日`;
+
+        playWin();
+        if (motionOn) launchConfetti();
+    });
+}
+
+function replayGame() {
+    G.cur = 0; G.correct = 0;
+    G.questions = shuffled(QDB[G.diff]).slice(0, G.levels);
+    playBGM();
+    switchTo('gameScreen', () => { buildFragRow(); renderLevel(); });
+}
+
+function launchConfetti() {
+    const palette = ['#d1521f','#efb735','#ffe7ab','#1d6b90','#ffffff'];
+    for (let i = 0; i < 70; i++) {
+        setTimeout(() => {
+            const p = document.createElement('div');
+            p.className = 'confetti-p';
+            const sz = Math.random() * 10 + 6;
+            const round = Math.random() > 0.5;
+            p.style.cssText = [
+                `left:${(Math.random()*100).toFixed(1)}vw`, `top:-16px`,
+                `width:${sz}px`, `height:${sz * (round ? 1 : 0.45)}px`,
+                `background:${palette[Math.floor(Math.random()*palette.length)]}`,
+                `border-radius:${round ? '50%' : '2px'}`,
+                `--dur:${(Math.random()*2+2.5).toFixed(1)}s`
+            ].join(';');
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 5500);
+        }, i * 40);
+    }
+}
+
+document.getElementById('nameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !document.getElementById('btnConfirm').disabled) showVictory();
+});
+</script>
+
+</body>
+</html>
